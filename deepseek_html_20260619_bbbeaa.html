@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZipSite — Création de sites web</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: rgba(255,255,255,0.7);
+    --surface-solid: #ffffff;
+    --text: #0b1120;
+    --text-light: #4b5563;
+    --text-muted: #9ca3af;
+    --border: rgba(15,23,42,0.06);
+    --shadow: 0 8px 32px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.02);
+    --shadow-hover: 0 16px 48px rgba(0,0,0,0.08), 0 0 0 1px rgba(99,102,241,0.2);
+    --primary: #6366f1;
+    --primary-dark: #4f46e5;
+    --secondary: #8b5cf6;
+    --accent: #ec4899;
+    --glow: rgba(99,102,241,0.3);
+    --gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    --radius: 24px;
+    --radius-sm: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Scroll progress */
+  #scroll-progress {
+    position: fixed; top: 0; left: 0; height: 3px; z-index: 9998;
+    background: var(--gradient);
+    width: 0%; transition: width 0.1s linear;
+    box-shadow: 0 0 12px var(--glow);
+  }
+
+  /* Custom cursor */
+  * { cursor: none; }
+  #cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--text);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 6px 2px rgba(99,102,241,0.4);
+    transition: transform 0.1s ease;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.2s, height 0.2s, border-color 0.2s;
+  }
+  body.cursor-hover #cursor-ring {
+    width: 48px; height: 48px;
+    border-color: var(--primary);
+  }
+
+  /* Noise overlay (light) */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 500;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 3rem;
+    backdrop-filter: blur(24px) saturate(1.4);
+    background: rgba(255,255,255,0.72);
+    border-bottom: 1px solid var(--border);
+    transition: padding 0.3s, background 0.3s;
+  }
+  nav.scrolled { padding: 0.8rem 3rem; background: rgba(255,255,255,0.85); }
+  .logo {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem;
+    letter-spacing: -0.03em; color: var(--text); text-decoration: none;
+    position: relative;
+  }
+  .logo span { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .logo::after {
+    content: '';
+    position: absolute; bottom: -2px; left: 0; width: 0; height: 2px;
+    background: var(--gradient);
+    transition: width 0.3s ease;
+  }
+  .logo:hover::after { width: 100%; }
+
+  .nav-links { display: flex; gap: 2rem; align-items: center; }
+  .nav-links a {
+    color: var(--text-light); text-decoration: none; font-size: 14px;
+    transition: color 0.2s; position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0; right: 0; height: 2px;
+    background: var(--gradient); transform: scaleX(0); transition: transform 0.25s;
+    border-radius: 99px;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-cta {
+    background: var(--gradient) !important; color: #fff !important;
+    padding: 8px 24px; border-radius: 99px; font-weight: 600 !important;
+    font-size: 14px !important; transition: transform 0.2s, box-shadow 0.2s !important;
+    box-shadow: 0 0 0 0 var(--glow);
+  }
+  .nav-cta:hover { transform: translateY(-2px) !important; box-shadow: 0 0 24px var(--glow) !important; }
+  .nav-cta::after { display: none !important; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+    justify-content: center;
+    padding: 8rem 3rem 4rem;
+    position: relative; overflow: hidden;
+    background: radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(236,72,153,0.05) 0%, transparent 50%),
+                var(--bg);
+  }
+  .hero-canvas {
+    position: absolute; inset: 0; z-index: 0;
+    overflow: hidden;
+  }
+  .hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    animation: orbFloat linear infinite;
+  }
+  .hero-orb-1 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(99,102,241,0.10), transparent 70%);
+    right: -100px; top: -100px;
+    animation-duration: 25s;
+  }
+  .hero-orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(139,92,246,0.08), transparent 70%);
+    left: 10%; bottom: 10%;
+    animation-duration: 20s; animation-delay: -6s;
+  }
+  .hero-orb-3 {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(236,72,153,0.07), transparent 70%);
+    left: 50%; top: 20%;
+    animation-duration: 18s; animation-delay: -10s;
+  }
+  @keyframes orbFloat {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33% { transform: translate(30px,-50px) scale(1.08); }
+    66% { transform: translate(-20px,30px) scale(0.92); }
+  }
+
+  #hero-3d {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 50%; z-index: 0;
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    position: absolute; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(15,23,42,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15,23,42,0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black, transparent);
+  }
+
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(99,102,241,0.08);
+    border: 1px solid rgba(99,102,241,0.15);
+    color: var(--primary); font-size: 12px; font-weight: 600;
+    padding: 6px 16px; border-radius: 99px; margin-bottom: 2rem;
+    width: fit-content;
+    animation: fadeUp 0.6s ease both;
+    backdrop-filter: blur(8px);
+  }
+  .hero-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3.5rem, 8vw, 7.5rem);
+    font-weight: 800; line-height: 1.0; letter-spacing: -0.04em;
+    margin-bottom: 1.5rem; position: relative; z-index: 1;
+    animation: fadeUp 0.7s 0.1s ease both;
+    max-width: 55%;
+    color: var(--text);
+  }
+  .hero h1 em { font-style: normal; color: var(--text-light); -webkit-text-stroke: 1px rgba(0,0,0,0.05); }
+  .hero h1 .hl {
+    background: var(--gradient);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 40px rgba(99,102,241,0.25));
+  }
+
+  .hero-sub {
+    font-size: 1.1rem; color: var(--text-light); max-width: 480px; margin-bottom: 2.5rem;
+    font-weight: 300; line-height: 1.8; position: relative; z-index: 1;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+    animation: fadeUp 0.7s 0.3s ease both; position: relative; z-index: 1;
+  }
+
+  .hero-badge-3d {
+    position: absolute; right: 6%; bottom: 15%;
+    z-index: 2; pointer-events: none;
+    animation: floatBadge 4s ease-in-out infinite;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  @keyframes floatBadge {
+    0%,100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-12px) rotate(1deg); }
+  }
+  .hero-badge-pill {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: var(--radius-sm);
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .hero-badge-pill .badge-icon {
+    width: 36px; height: 36px; border-radius: 12px;
+    background: var(--gradient);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+    color: #fff;
+  }
+  .hero-badge-pill .badge-label { font-size: 11px; color: var(--text-muted); }
+  .hero-badge-pill .badge-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; color: var(--text); }
+
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase;
+    z-index: 1; animation: fadeUp 0.7s 0.7s ease both;
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--primary), transparent);
+    animation: scrollLine 2s ease-in-out infinite;
+  }
+  @keyframes scrollLine {
+    0% { transform: scaleY(0); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+    51% { transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    background: var(--gradient);
+    color: #fff; padding: 14px 30px; border-radius: 99px;
+    font-weight: 600; font-size: 15px; text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 24px rgba(99,102,241,0.3);
+    position: relative; overflow: hidden;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(99,102,241,0.5); }
+  .btn-ghost {
+    color: var(--text); padding: 14px 28px; border-radius: 99px;
+    font-weight: 500; font-size: 15px; text-decoration: none;
+    border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s, background 0.2s;
+    backdrop-filter: blur(8px);
+    background: var(--surface);
+  }
+  .btn-ghost:hover { border-color: var(--primary); transform: translateY(-2px); background: rgba(99,102,241,0.04); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── SECTIONS ── */
+  section { padding: 7rem 3rem; position: relative; }
+  .section-tag {
+    font-size: 11px; font-weight: 700; color: var(--primary);
+    text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 1rem;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .section-tag::before {
+    content: '';
+    width: 24px; height: 2px;
+    background: var(--gradient);
+    display: block;
+    border-radius: 99px;
+  }
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 1rem;
+    color: var(--text);
+  }
+  .section-sub { color: var(--text-light); max-width: 480px; margin-bottom: 3.5rem; font-size: 1rem; }
+
+  .reveal {
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* ── STORYTELLING ── */
+  .story-section { padding: 0; background: transparent; border-top: 1px solid var(--border); }
+  .story-sticky-wrapper { position: relative; height: 300vh; }
+  .story-sticky { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; overflow: hidden; background: var(--bg); }
+  .story-track { display: flex; gap: 0; width: 300%; transition: none; }
+  .story-slide { width: 100vw; padding: 4rem 6rem; display: flex; align-items: center; gap: 6rem; flex-shrink: 0; }
+  .story-visual { flex: 0 0 380px; height: 380px; position: relative; display: flex; align-items: center; justify-content: center; }
+  .story-ring {
+    width: 260px; height: 260px;
+    border: 1px solid rgba(99,102,241,0.15);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    animation: spinRing 20s linear infinite;
+  }
+  @keyframes spinRing { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .story-ring::before {
+    content: '';
+    position: absolute; inset: -1px;
+    border-radius: 50%;
+    background: conic-gradient(var(--primary) 0deg, transparent 60deg, transparent 300deg, var(--accent) 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1px), black calc(100% - 1px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 1px), black calc(100% - 1px));
+  }
+  .story-ring-inner {
+    animation: spinRing 20s linear infinite reverse;
+    width: 180px; height: 180px;
+    border: 1px solid rgba(99,102,241,0.08);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(99,102,241,0.03);
+  }
+  .story-emoji { font-size: 3.5rem; animation: none; }
+  .story-dot {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--primary); box-shadow: 0 0 12px var(--primary);
+  }
+  .story-dot-1 { top: 0; left: 50%; transform: translateX(-50%); }
+  .story-dot-2 { bottom: 0; left: 50%; transform: translateX(-50%); }
+  .story-text { flex: 1; }
+  .story-num { font-family: 'Syne', sans-serif; font-size: 5rem; font-weight: 800; color: rgba(99,102,241,0.05); line-height: 1; margin-bottom: -1rem; }
+  .story-title { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem,3vw,2.8rem); font-weight: 700; line-height: 1.1; margin-bottom: 1.2rem; color: var(--text); }
+  .story-title .hl { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .story-body { font-size: 1.05rem; color: var(--text-light); line-height: 1.8; max-width: 440px; }
+  .story-progress-bar {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px;
+  }
+  .story-pip { width: 30px; height: 3px; border-radius: 99px; background: rgba(0,0,0,0.06); transition: background 0.3s, width 0.3s; }
+  .story-pip.active { background: var(--primary); width: 60px; }
+
+  /* ── SERVICES ── */
+  .services-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+  .service-card {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2.5rem;
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    position: relative;
+    overflow: hidden;
+    cursor: none;
+  }
+  .service-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-hover);
+    border-color: rgba(99,102,241,0.2);
+  }
+  .service-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--gradient);
+    opacity: 0;
+    transition: opacity 0.4s;
+    z-index: 0;
+  }
+  .service-card:hover::before { opacity: 0.02; }
+  .service-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: rgba(99,102,241,0.08);
+    border: 1px solid rgba(99,102,241,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 1.5rem;
+    transition: transform 0.3s, box-shadow 0.3s;
+    color: var(--primary);
+    position: relative; z-index: 1;
+  }
+  .service-card:hover .service-icon { transform: scale(1.05) rotate(-3deg); box-shadow: 0 8px 24px rgba(99,102,241,0.15); }
+  .service-card h3 { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; margin-bottom: 0.6rem; color: var(--text); position: relative; z-index: 1; }
+  .service-card p { font-size: 14px; color: var(--text-light); line-height: 1.7; position: relative; z-index: 1; }
+  .service-price { margin-top: 1.5rem; font-size: 13px; color: var(--primary); font-weight: 600; letter-spacing: 0.02em; position: relative; z-index: 1; }
+  .service-click-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 1rem; font-size: 12px;
+    color: var(--primary); font-weight: 500;
+    border: 1px solid rgba(99,102,241,0.2);
+    background: rgba(99,102,241,0.04);
+    padding: 5px 12px; border-radius: 99px;
+    transition: background 0.2s, border-color 0.2s;
+    pointer-events: none;
+    position: relative; z-index: 1;
+  }
+  .service-card:hover .service-click-hint { background: rgba(99,102,241,0.08); border-color: rgba(99,102,241,0.4); }
+  .hint-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--primary); animation: pulse 1.6s infinite; flex-shrink: 0; }
+
+  /* ── PROCESS ── */
+  .process-section {
+    background: rgba(99,102,241,0.02);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .process-list { display: flex; flex-direction: column; gap: 0; max-width: 720px; }
+  .process-step {
+    display: flex; gap: 2.5rem; padding: 2.5rem 0;
+    border-bottom: 1px solid var(--border); align-items: flex-start;
+    transition: background 0.3s;
+  }
+  .process-step:hover .step-num { color: rgba(99,102,241,0.15); }
+  .step-num {
+    font-family: 'Syne', sans-serif; font-size: 3.5rem; font-weight: 800;
+    color: rgba(0,0,0,0.04); min-width: 70px; line-height: 1;
+    transition: color 0.4s; user-select: none;
+  }
+  .step-content h3 { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text); }
+  .step-content p { font-size: 14px; color: var(--text-light); line-height: 1.7; }
+  .step-badge {
+    display: inline-block; font-size: 11px;
+    background: rgba(99,102,241,0.08);
+    border: 1px solid rgba(99,102,241,0.15);
+    color: var(--primary); padding: 4px 12px; border-radius: 99px;
+    margin-top: 10px; font-weight: 600;
+  }
+
+  /* ── RÉALISATIONS ── */
+  .realisations-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.5rem;
+  }
+  .realisation-card {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    text-decoration: none; color: var(--text);
+    display: flex; flex-direction: column;
+    transition: transform 0.35s cubic-bezier(.25,.46,.45,.94), box-shadow 0.35s, border-color 0.35s;
+    box-shadow: var(--shadow);
+  }
+  .realisation-card:hover {
+    transform: translateY(-8px) scale(1.01);
+    box-shadow: var(--shadow-hover);
+    border-color: rgba(99,102,241,0.25);
+  }
+  .realisation-preview {
+    background: #f1f5f9;
+    padding: 1.2rem 1.2rem 0;
+    border-bottom: 1px solid var(--border);
+    height: 200px; overflow: hidden;
+  }
+  .realisation-preview-inner {
+    background: #e2e8f0;
+    border-radius: 10px 10px 0 0;
+    height: 100%; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .rp-bar { display: flex; gap: 5px; padding: 8px 12px; background: #cbd5e1; border-bottom: 1px solid rgba(0,0,0,0.05); align-items: center; }
+  .rp-circle { width: 8px; height: 8px; border-radius: 50%; }
+  .rp-bar .rp-url-bar {
+    flex: 1; background: rgba(0,0,0,0.05); border-radius: 4px;
+    height: 16px; margin: 0 8px; font-size: 9px; font-family: monospace;
+    color: #334155; display: flex; align-items: center; padding: 0 8px;
+  }
+  .rp-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .rp-hero-block { display: flex; flex-direction: column; gap: 6px; }
+  .rp-line { height: 6px; border-radius: 3px; background: rgba(0,0,0,0.08); }
+  .rp-line.wide { width: 85%; }
+  .rp-line.medium { width: 60%; }
+  .rp-line.short { width: 40%; }
+  .rp-btn-mock { width: 90px; height: 22px; border-radius: 99px; margin-top: 4px; background: rgba(99,102,241,0.3); }
+  .rp-cards-row { display: flex; gap: 6px; }
+  .rp-card-mock { flex: 1; border-radius: 8px; border: 1px solid rgba(0,0,0,0.06); background: rgba(255,255,255,0.2); height: 44px; }
+  .realisation-info { padding: 1.75rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+  .realisation-tag { font-size: 11px; color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
+  .realisation-title { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 700; color: var(--text); }
+  .realisation-desc { font-size: 13px; color: var(--text-light); line-height: 1.7; flex: 1; }
+  .realisation-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; }
+  .realisation-link { font-size: 13px; color: var(--primary); font-weight: 600; display: flex; align-items: center; gap: 6px; transition: gap 0.2s; }
+  .realisation-card:hover .realisation-link { gap: 10px; }
+  .realisation-tech { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tech-badge { font-size: 10px; background: rgba(0,0,0,0.04); border: 1px solid var(--border); padding: 2px 8px; border-radius: 99px; color: var(--text-light); }
+
+  /* Per-card styling */
+  .card-str .rp-btn-mock { background: rgba(148,163,184,0.5); }
+  .card-str .realisation-tag { color: #64748b; }
+  .card-str .realisation-link { color: #64748b; }
+  .card-fimo .rp-btn-mock { background: rgba(167,139,250,0.5); }
+  .card-fimo .realisation-tag { color: #8b5cf6; }
+  .card-fimo .realisation-link { color: #8b5cf6; }
+  .card-b2b .rp-btn-mock { background: rgba(59,130,246,0.5); }
+  .card-b2b .realisation-tag { color: #3b82f6; }
+  .card-b2b .realisation-link { color: #3b82f6; }
+  .card-crispy .rp-btn-mock { background: rgba(249,115,22,0.5); }
+  .card-crispy .realisation-tag { color: #f97316; }
+  .card-crispy .realisation-link { color: #f97316; }
+
+  /* ── STATS ── */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 4rem;
+  }
+  .stat-item {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .stat-item:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-size: 2.8rem; font-weight: 800;
+    background: var(--gradient);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    line-height: 1;
+  }
+  .stat-suffix { color: var(--primary); }
+  .stat-label { font-size: 13px; color: var(--text-light); margin-top: 0.5rem; }
+  .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ── PRICING ── */
+  .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+  .price-card {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2.5rem;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    position: relative;
+  }
+  .price-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); border-color: rgba(99,102,241,0.2); }
+  .price-card.featured {
+    border-color: var(--primary);
+    background: linear-gradient(180deg, rgba(99,102,241,0.03), var(--surface-solid));
+  }
+  .price-card.featured:hover { border-color: var(--primary); }
+  .featured-badge {
+    position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+    background: var(--gradient);
+    color: #fff; font-size: 11px; font-weight: 700;
+    padding: 4px 16px; border-radius: 99px; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(99,102,241,0.3);
+  }
+  .price-name { font-size: 13px; color: var(--text-muted); margin-bottom: 0.8rem; font-weight: 500; }
+  .price-amount { font-family: 'Syne', sans-serif; font-size: 2.5rem; font-weight: 800; margin-bottom: 0.3rem; color: var(--text); }
+  .price-amount span { font-size: 1rem; font-weight: 400; color: var(--text-muted); }
+  .price-desc { font-size: 13px; color: var(--text-light); margin-bottom: 1.5rem; }
+  .price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 2rem; }
+  .price-features li { font-size: 13px; display: flex; gap: 8px; align-items: flex-start; color: var(--text); }
+  .price-features li::before { content: '✓'; color: #22c55e; font-weight: 700; flex-shrink: 0; }
+  .btn-price {
+    display: block; text-align: center; padding: 13px;
+    border-radius: 99px; font-size: 14px; font-weight: 600;
+    text-decoration: none; transition: all 0.2s;
+  }
+  .btn-price-outline { border: 1px solid var(--border); color: var(--text); background: transparent; }
+  .btn-price-outline:hover { border-color: var(--primary); background: rgba(99,102,241,0.04); }
+  .btn-price-solid { background: var(--gradient); color: #fff; box-shadow: 0 4px 20px rgba(99,102,241,0.3); }
+  .btn-price-solid:hover { box-shadow: 0 8px 32px rgba(99,102,241,0.5); transform: translateY(-1px); }
+
+  .price-note {
+    background: rgba(99,102,241,0.04);
+    border: 1px solid rgba(99,102,241,0.15);
+    border-radius: var(--radius-sm);
+    padding: 1.2rem 1.5rem;
+    font-size: 14px; color: var(--text-light);
+    margin-top: 2rem;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .price-note strong { color: var(--primary); }
+
+  .price-tab-btn {
+    font-size: 13px; font-weight: 600; padding: 10px 20px;
+    border-radius: 99px; border: 1px solid var(--border);
+    background: transparent; color: var(--text-muted);
+    cursor: none; transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .price-tab-btn:hover { color: var(--text); border-color: rgba(99,102,241,0.3); }
+  .price-tab-btn.active {
+    background: rgba(99,102,241,0.08);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+  .price-tab-panel { display: none; }
+  .price-tab-panel.active { display: block; }
+
+  /* ── TESTIMONIALS ── */
+  .testimonial-section {
+    padding: 6rem 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: rgba(99,102,241,0.01);
+  }
+  .testimonial-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem; padding: 0 3rem;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .testimonial-card {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2rem;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .testimonial-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .testimonial-icon { font-size: 2rem; margin-bottom: 1rem; display: block; }
+  .testimonial-text { font-size: 14px; color: var(--text-light); line-height: 1.8; margin-bottom: 1rem; }
+  .testimonial-text strong { color: var(--text); font-weight: 600; }
+
+  /* ── CONTACT ── */
+  .contact-wrap {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4rem;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .contact-wrap::before {
+    content: '';
+    position: absolute; top: -50%; right: -20%;
+    width: 500px; height: 500px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(99,102,241,0.03), transparent 70%);
+    pointer-events: none;
+  }
+  .contact-wrap h2 { margin-bottom: 1rem; }
+  .contact-wrap > div > p { color: var(--text-light); font-size: 15px; margin-bottom: 2rem; }
+  .contact-info { display: flex; flex-direction: column; gap: 1rem; }
+  .contact-item { display: flex; align-items: center; gap: 14px; }
+  .contact-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: rgba(99,102,241,0.06);
+    border: 1px solid rgba(99,102,241,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+    color: var(--primary);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .contact-item:hover .contact-icon { transform: scale(1.05); box-shadow: 0 4px 16px rgba(99,102,241,0.1); }
+  .contact-item span { font-size: 14px; color: var(--text-light); }
+  .contact-item a { font-size: 14px; color: var(--text); text-decoration: none; transition: color 0.2s; }
+  .contact-item a:hover { color: var(--primary); }
+
+  .contact-form { display: flex; flex-direction: column; gap: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  .form-group input, .form-group textarea, .form-group select {
+    background: var(--bg);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 16px; color: var(--text);
+    font-family: 'Inter', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s, background 0.2s;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    border-color: var(--primary);
+    background: rgba(99,102,241,0.02);
+  }
+  .form-group textarea { resize: vertical; min-height: 100px; }
+  .form-group select option { background: #fff; }
+  .btn-submit {
+    background: var(--gradient);
+    color: #fff; padding: 15px;
+    border-radius: 99px; font-size: 15px; font-weight: 600;
+    border: none; cursor: none; font-family: 'Inter', sans-serif;
+    transition: all 0.25s; width: 100%;
+    box-shadow: 0 4px 24px rgba(99,102,241,0.3);
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(99,102,241,0.5); }
+  .form-success {
+    display: none; background: rgba(34,197,94,0.08);
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 12px; padding: 1.5rem; text-align: center;
+    font-size: 15px; color: #15803d;
+  }
+
+  /* ── MARQUEE ── */
+  .marquee-section {
+    overflow: hidden; padding: 2rem 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: rgba(99,102,241,0.02);
+  }
+  .marquee-track {
+    display: flex; gap: 0;
+    animation: marquee 25s linear infinite;
+    width: max-content;
+  }
+  .marquee-track:hover { animation-play-state: paused; }
+  .marquee-item {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 0 2rem; display: flex; align-items: center; gap: 1.5rem; white-space: nowrap;
+  }
+  .marquee-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2.5rem 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem;
+    background: var(--surface-solid);
+  }
+  footer p { font-size: 13px; color: var(--text-muted); }
+  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--text); }
+  .footer-logo span { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ── MODAL ── */
+  .plans-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+    padding: 1.5rem;
+  }
+  .plans-overlay.active { display: flex; }
+
+  .plans-modal {
+    background: #fff;
+    border: 1px solid rgba(99,102,241,0.15);
+    border-radius: var(--radius);
+    width: 100%; max-width: 860px;
+    max-height: 90vh; overflow-y: auto;
+    padding: 2.5rem;
+    position: relative;
+    animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.08);
+  }
+  @keyframes modalIn { from { opacity:0; transform:scale(0.92) translateY(20px); } to { opacity:1; transform:scale(1) translateY(0); } }
+  .plans-close {
+    position: absolute; top: 1.25rem; right: 1.25rem;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+    color: var(--text-muted); font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: none; transition: background 0.2s, color 0.2s;
+  }
+  .plans-close:hover { background: rgba(99,102,241,0.08); color: var(--text); }
+  .plans-modal-title { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text); }
+  .plans-modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 2rem; }
+  .plans-tabs {
+    display: flex; gap: 8px; margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .plans-tab {
+    font-size: 13px; font-weight: 600; padding: 10px 20px;
+    border-radius: 10px 10px 0 0; border: none;
+    background: transparent; color: var(--text-muted);
+    cursor: none; transition: color 0.2s, background 0.2s;
+    position: relative; bottom: -1px;
+    border: 1px solid transparent; border-bottom: none;
+  }
+  .plans-tab:hover { color: var(--text); }
+  .plans-tab.active {
+    color: var(--text);
+    background: #fff;
+    border-color: var(--border);
+    border-bottom-color: #fff;
+  }
+  .plans-tab.active::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
+    background: var(--gradient);
+  }
+  .plan-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
+  }
+  .plan-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.5rem;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .plan-card:hover { border-color: var(--primary); transform: translateY(-3px); }
+  .plan-card.plan-featured { border-color: var(--primary); background: rgba(99,102,241,0.02); }
+  .plan-badge {
+    position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+    background: var(--gradient);
+    color: #fff; font-size: 10px; font-weight: 700;
+    padding: 3px 14px; border-radius: 99px; white-space: nowrap;
+  }
+  .plan-tier { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .plan-featured .plan-tier { color: var(--primary); }
+  .plan-price-big { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; line-height: 1; margin-bottom: 0.2rem; color: var(--text); }
+  .plan-price-from { font-size: 11px; color: var(--text-muted); margin-bottom: 1rem; }
+  .plan-desc { font-size: 12px; color: var(--text-light); margin-bottom: 1.2rem; line-height: 1.6; padding-bottom: 1.2rem; border-bottom: 1px solid var(--border); }
+  .plan-features-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.2rem; }
+  .plan-features-list li { font-size: 12px; display: flex; gap: 7px; align-items: flex-start; color: var(--text); }
+  .plan-features-list li .check { color: #22c55e; flex-shrink: 0; font-size: 13px; }
+  .plan-features-list li .cross { color: #9ca3af; flex-shrink: 0; font-size: 13px; }
+  .plan-features-list li.disabled { color: #9ca3af; }
+  .plan-cta {
+    display: block; text-align: center; padding: 10px;
+    border-radius: 99px; font-size: 13px; font-weight: 600;
+    text-decoration: none; transition: all 0.2s; cursor: none;
+    border: 1px solid var(--border); color: var(--text);
+  }
+  .plan-cta:hover { border-color: var(--primary); background: rgba(99,102,241,0.04); }
+  .plan-cta.plan-cta-solid { background: var(--gradient); border-color: transparent; color: #fff; box-shadow: 0 4px 18px rgba(99,102,241,0.3); }
+  .plan-cta.plan-cta-solid:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(99,102,241,0.5); }
+  .plan-maint { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 8px; }
+  @media (max-width: 640px) { .plan-grid { grid-template-columns: 1fr; } .plans-modal { padding: 1.5rem 1rem; } .plans-tabs { gap: 4px; overflow-x: auto; } .plans-tab { font-size: 12px; padding: 8px 14px; } }
+
+  /* ── ABOUT ── */
+  .about-section {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: rgba(99,102,241,0.01);
+  }
+  .about-wrap {
+    display: grid; grid-template-columns: 1fr 1.4fr; gap: 5rem; align-items: center;
+  }
+  .about-avatar {
+    width: 280px; height: 280px; border-radius: 28px;
+    background: linear-gradient(135deg, #e2e8f0, #f1f5f9);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 7rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .about-avatar::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(99,102,241,0.08), transparent 60%);
+  }
+  .about-avatar-ring {
+    position: absolute; inset: -12px; border-radius: 36px;
+    border: 1px solid rgba(99,102,241,0.15);
+  }
+  .about-avatar-dot {
+    position: absolute; bottom: -6px; right: -6px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #22c55e; box-shadow: 0 0 12px #22c55e;
+    border: 2px solid #fff; animation: pulse 2s infinite;
+  }
+  .about-badge {
+    position: absolute; top: -14px; right: -14px;
+    background: var(--surface-solid);
+    border: 1px solid rgba(99,102,241,0.15);
+    border-radius: 14px;
+    padding: 10px 16px;
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: var(--shadow);
+  }
+  .about-badge-icon { font-size: 18px; }
+  .about-badge-label { font-size: 10px; color: var(--text-muted); }
+  .about-badge-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; color: var(--text); line-height: 1.2; }
+  .about-text h2 { margin-bottom: 1.2rem; }
+  .about-text p { color: var(--text-light); font-size: 1rem; line-height: 1.8; margin-bottom: 1rem; }
+  .about-text p strong { color: var(--text); }
+
+  /* ── GUARANTEE ── */
+  .guarantee-band {
+    background: rgba(99,102,241,0.02);
+    border-top: 1px solid rgba(99,102,241,0.08);
+    border-bottom: 1px solid rgba(99,102,241,0.08);
+    padding: 2.5rem 3rem;
+    display: flex; align-items: center; justify-content: center;
+    gap: 4rem; flex-wrap: wrap;
+    text-align: center;
+  }
+  .guarantee-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .guarantee-icon { font-size: 1.8rem; filter: drop-shadow(0 0 8px rgba(99,102,241,0.15)); }
+  .guarantee-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; color: var(--text); }
+  .guarantee-sub { font-size: 12px; color: var(--text-muted); }
+  @media (max-width: 600px) { .guarantee-band { gap: 2rem; padding: 2rem 1.5rem; } }
+
+  /* ── FAQ ── */
+  .faq-section { border-top: 1px solid var(--border); }
+  .faq-list { max-width: 760px; display: flex; flex-direction: column; gap: 0; }
+  .faq-item { border-bottom: 1px solid var(--border); overflow: hidden; }
+  .faq-item:first-child { border-top: 1px solid var(--border); }
+  .faq-question {
+    width: 100%; background: none; border: none; color: var(--text);
+    padding: 1.6rem 0; text-align: left;
+    font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500;
+    cursor: none; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem;
+    transition: color 0.2s;
+  }
+  .faq-question:hover { color: var(--primary); }
+  .faq-question.open { color: var(--primary); }
+  .faq-chevron {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(99,102,241,0.06);
+    border: 1px solid rgba(99,102,241,0.12);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 12px; color: var(--primary);
+    transition: transform 0.3s, background 0.3s;
+  }
+  .faq-question.open .faq-chevron { transform: rotate(180deg); background: rgba(99,102,241,0.12); }
+  .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0,1,0,1), padding 0.3s; padding: 0; }
+  .faq-answer.open { max-height: 500px; transition: max-height 0.5s cubic-bezier(0.5,0,0.1,1), padding 0.3s; padding-bottom: 1.6rem; }
+  .faq-answer p { font-size: 14px; color: var(--text-light); line-height: 1.8; }
+  .faq-answer a { color: var(--primary); text-decoration: none; }
+  .faq-answer a:hover { text-decoration: underline; }
+
+  /* ── WHATSAPP FLOAT ── */
+  .whatsapp-float {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 800;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  }
+  .whatsapp-tooltip {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px; font-weight: 500;
+    padding: 8px 16px; border-radius: 12px;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+    opacity: 0; transform: translateX(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+  }
+  .whatsapp-float:hover .whatsapp-tooltip { opacity: 1; transform: translateX(0); }
+  .whatsapp-btn {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--gradient);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+    box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: waPulse 3s ease-in-out infinite;
+  }
+  .whatsapp-btn:hover { transform: scale(1.1); box-shadow: 0 8px 32px rgba(99,102,241,0.5); }
+  .whatsapp-btn svg { width: 28px; height: 28px; fill: white; }
+  @keyframes waPulse { 0%,100% { box-shadow: 0 4px 20px rgba(99,102,241,0.3), 0 0 0 0 rgba(99,102,241,0.2); } 50% { box-shadow: 0 4px 20px rgba(99,102,241,0.3), 0 0 0 10px rgba(99,102,241,0); } }
+  @media (max-width: 768px) { .whatsapp-float { bottom: 1.5rem; right: 1.25rem; } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .hero h1 { max-width: 70%; }
+    .hero-badge-3d { display: none; }
+    #hero-3d { width: 45%; opacity: 0.5; }
+    .story-slide { padding: 3rem 3rem; gap: 3rem; }
+    .story-visual { flex: 0 0 260px; height: 260px; }
+  }
+  @media (max-width: 768px) {
+    body { cursor: auto; }
+    #cursor, #cursor-ring { display: none; }
+    nav { padding: 1rem 1.5rem; }
+    .nav-hamburger { display: flex; cursor: pointer; flex-direction: column; justify-content: center; gap: 5px; width: 40px; height: 40px; background: none; border: none; padding: 4px; border-radius: 8px; transition: background 0.2s; }
+    .nav-hamburger:hover { background: rgba(0,0,0,0.04); }
+    .nav-hamburger span { display: block; width: 22px; height: 2px; background: var(--text); border-radius: 2px; transition: transform 0.3s, opacity 0.3s; transform-origin: center; }
+    .nav-hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .nav-hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .nav-links {
+      display: none; position: fixed; top: 0; left: 0; right: 0;
+      background: rgba(255,255,255,0.97); backdrop-filter: blur(20px);
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 2rem; padding: 2rem; z-index: 99;
+      min-height: 100dvh; animation: fadeIn 0.2s ease;
+    }
+    .nav-links.open { display: flex; }
+    .nav-links a { font-size: 1.2rem; color: var(--text); }
+    .nav-cta { padding: 14px 32px !important; font-size: 1rem !important; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    section { padding: 4.5rem 1.25rem; }
+    .hero { padding: 6.5rem 1.25rem 4rem; }
+    .hero h1 { font-size: clamp(2.8rem, 10vw, 4rem); max-width: 100%; }
+    #hero-3d { display: none; }
+    .hero-badge-3d { display: none; }
+    .contact-wrap { grid-template-columns: 1fr; gap: 2rem; padding: 1.75rem; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .services-grid { grid-template-columns: 1fr; }
+    .stats-bar { grid-template-columns: 1fr; }
+    .form-group input, .form-group textarea, .form-group select { font-size: 16px; }
+    footer { padding: 1.5rem; flex-direction: column; text-align: center; }
+    .scroll-hint { display: none; }
+    .realisations-grid { grid-template-columns: 1fr; }
+    .testimonial-grid { grid-template-columns: 1fr; }
+    .story-sticky-wrapper { height: auto; }
+    .story-sticky { position: relative; height: auto; }
+    .story-track { flex-direction: column; width: 100%; gap: 0; }
+    .story-slide { width: 100%; padding: 3rem 1.25rem; flex-direction: column; gap: 2rem; align-items: flex-start; }
+    .story-visual { flex: none; width: 180px; height: 180px; }
+    .story-ring { width: 160px; height: 160px; }
+    .story-ring-inner { width: 110px; height: 110px; }
+    .story-progress-bar { display: none; }
+  }
+  @media (max-width: 480px) {
+    section { padding: 3.5rem 1rem; }
+    .hero { padding: 6rem 1rem 3rem; }
+    .contact-wrap { padding: 1.25rem; }
+    .story-slide { padding: 2.5rem 1rem; }
+  }
+</style>
+</head>
+<body>
+<!-- Scroll progress -->
+<div id="scroll-progress"></div>
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <a href="#" class="logo">Zip<span>Site</span></a>
+  <div class="nav-links" id="nav-links">
+    <a href="#about" class="nav-link-item">À propos</a>
+    <a href="#services" class="nav-link-item">Services</a>
+    <a href="#realisations" class="nav-link-item">Réalisations</a>
+    <a href="#tarifs" class="nav-link-item">Tarifs</a>
+    <a href="#faq" class="nav-link-item">FAQ</a>
+    <a href="#contact" class="nav-cta nav-link-item">Devis gratuit</a>
+  </div>
+  <button class="nav-hamburger" id="nav-hamburger" aria-label="Menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="accueil">
+  <div class="hero-canvas">
+    <div class="hero-grid"></div>
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+  </div>
+  <canvas id="hero-3d"></canvas>
+  <div class="hero-tag" style="position:relative;z-index:1"><div class="hero-dot"></div>Disponible pour de nouveaux projets</div>
+  <h1 style="position:relative;z-index:1">Votre site web<br><em>professionnel</em><br>avec <span class="hl">ZipSite</span></h1>
+  <p class="hero-sub" style="position:relative;z-index:1">Je vous aide à booster vos ventes avec un site qui donne envie d'acheter. Conçu pour attirer, convaincre et convertir vos visiteurs en clients. Livré en 5 jours. Prix négociables.</p>
+  <div class="hero-actions">
+    <a href="#contact" class="btn-primary"><span>Demander un devis gratuit</span></a>
+    <a href="#realisations" class="btn-ghost">Nos réalisations →</a>
+    <a href="#tarifs" class="btn-ghost">Voir les tarifs →</a>
+  </div>
+  <div class="hero-badge-3d">
+    <div class="hero-badge-pill"><div class="badge-icon">⚡</div><div><div class="badge-label">Délai de livraison</div><div class="badge-val">5 jours</div></div></div>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div>Scroll</div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marquee">
+    <div class="marquee-item"><span>Sites vitrines</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Livraison en 5 jours</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Design sur mesure</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Responsive mobile</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>E-commerce</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Prix négociables</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Devis gratuit</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Pages de vente</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Sites vitrines</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Livraison en 5 jours</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Design sur mesure</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Responsive mobile</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>E-commerce</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Prix négociables</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Devis gratuit</span><div class="marquee-dot"></div></div>
+    <div class="marquee-item"><span>Pages de vente</span><div class="marquee-dot"></div></div>
+  </div>
+</div>
+
+<!-- GUARANTEE BAND -->
+<div class="guarantee-band reveal">
+  <div class="guarantee-item"><div class="guarantee-icon">⚡</div><div class="guarantee-title">Livré en 5 jours</div><div class="guarantee-sub">Du brief à la mise en ligne</div></div>
+  <div class="guarantee-item"><div class="guarantee-icon">💸</div><div class="guarantee-title">Devis gratuit</div><div class="guarantee-sub">Sans engagement, réponse sous 24h</div></div>
+  <div class="guarantee-item"><div class="guarantee-icon">🔒</div><div class="guarantee-title">50% à la signature</div><div class="guarantee-sub">Le reste à la livraison seulement</div></div>
+  <div class="guarantee-item"><div class="guarantee-icon">🔄</div><div class="guarantee-title">Révisions incluses</div><div class="guarantee-sub">Jusqu'à ce que vous soyez satisfait</div></div>
+  <div class="guarantee-item"><div class="guarantee-icon">📱</div><div class="guarantee-title">100% responsive</div><div class="guarantee-sub">Parfait sur mobile, tablette et PC</div></div>
+</div>
+
+<!-- ABOUT -->
+<section class="about-section" id="about" style="scroll-margin-top:120px;">
+  <div class="about-wrap">
+    <div class="about-avatar-wrap reveal" style="position:relative;display:flex;justify-content:center;">
+      <div style="position:relative;display:inline-block">
+        <div class="about-avatar"><div style="position:relative;z-index:1">👨‍💻</div></div>
+        <div class="about-avatar-ring"></div>
+        <div class="about-avatar-dot"></div>
+        <div class="about-badge"><div class="about-badge-icon">✨</div><div><div class="about-badge-label">Disponible</div><div class="about-badge-val">Dès maintenant</div></div></div>
+      </div>
+    </div>
+    <div class="about-text reveal reveal-delay-2">
+      <div class="section-tag">À propos</div>
+      <h2>Créateur de sites web<br><span style="color:transparent;background:var(--gradient);-webkit-background-clip:text;background-clip:text">passionné & réactif</span></h2>
+      <p>Je suis le fondateur de <strong>ZipSite</strong>, un studio de création web solo pensé pour les entrepreneurs, artisans et petites entreprises qui veulent une <strong>vraie présence en ligne</strong> — sans y passer des semaines ni dépenser une fortune.</p>
+      <p>Mon approche : pas de grande agence, pas de délais à rallonge. Je conçois, code et livre votre site <strong>en 5 jours</strong>, avec un suivi direct et un tarif transparent. Chaque projet est unique, chaque client est traité avec attention.</p>
+      <p>Disponible par mail ou Instagram — je réponds toujours <strong>sous 24h</strong>. Tu peux aussi <strong>réserver un appel gratuit</strong> directement via le bouton en bas à droite.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STORYTELLING -->
+<section class="story-section" id="why">
+  <div class="story-sticky-wrapper">
+    <div class="story-sticky">
+      <div class="story-track" id="story-track">
+        <div class="story-slide">
+          <div class="story-visual"><div class="story-ring"><div class="story-dot story-dot-1"></div><div class="story-dot story-dot-2"></div><div class="story-ring-inner"><span class="story-emoji">💡</span></div></div></div>
+          <div class="story-text"><div class="story-num">01</div><h3 class="story-title">Vous avez<br><span class="hl">une idée.</span></h3><p class="story-body">Un projet, une activité, quelque chose à vendre ou à montrer au monde. Vous savez ce que vous voulez — mais pas comment le mettre en ligne. C'est là qu'on intervient.</p></div>
+        </div>
+        <div class="story-slide">
+          <div class="story-visual"><div class="story-ring" style="border-color:rgba(99,102,241,0.2);animation-duration:15s"><div class="story-dot story-dot-1" style="background:var(--accent);box-shadow:0 0 12px var(--accent)"></div><div class="story-dot story-dot-2" style="background:var(--accent);box-shadow:0 0 12px var(--accent)"></div><div class="story-ring-inner" style="background:rgba(99,102,241,0.03)"><span class="story-emoji">🛠️</span></div></div></div>
+          <div class="story-text"><div class="story-num">02</div><h3 class="story-title">On la <span class="hl">conçoit</span><br>pour vous.</h3><p class="story-body">Design sur mesure, textes, structure, mobile — on s'occupe de tout. Vous donnez votre retour, on ajuste. Simple, rapide, sans jargon technique.</p></div>
+        </div>
+        <div class="story-slide">
+          <div class="story-visual"><div class="story-ring" style="border-color:rgba(139,92,246,0.2);animation-duration:25s;animation-direction:reverse"><div class="story-dot story-dot-1" style="background:var(--secondary);box-shadow:0 0 12px var(--secondary)"></div><div class="story-dot story-dot-2" style="background:var(--secondary);box-shadow:0 0 12px var(--secondary)"></div><div class="story-ring-inner" style="background:rgba(139,92,246,0.03)"><span class="story-emoji">🚀</span></div></div></div>
+          <div class="story-text"><div class="story-num">03</div><h3 class="story-title">En ligne<br><span class="hl">en 5 jours.</span></h3><p class="story-body">Votre site est en ligne, professionnel, optimisé mobile. Vos clients peuvent vous trouver, vous contacter, acheter. Du rêve à la réalité — en moins d'une semaine.</p></div>
+        </div>
+      </div>
+      <div class="story-progress-bar" id="story-pips"><div class="story-pip active" data-i="0"></div><div class="story-pip" data-i="1"></div><div class="story-pip" data-i="2"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="section-tag reveal">Ce que je fais</div>
+  <h2 class="reveal reveal-delay-1">Des sites taillés<br>pour vendre</h2>
+  <p class="section-sub reveal reveal-delay-2">Chaque site est conçu pour attirer des clients et donner une image professionnelle à votre activité.</p>
+  <div class="services-grid">
+    <div class="service-card reveal reveal-delay-1" onclick="openPlans('vitrine')">
+      <div class="service-icon">🏪</div>
+      <h3>Site vitrine</h3>
+      <p>Présentez votre activité avec un site élégant. Idéal pour les artisans et commerçants locaux.</p>
+      <div class="service-price">À partir de 299 €</div>
+      <div class="service-click-hint"><div class="hint-dot"></div>Voir les plans Starter · Pro · Premium</div>
+    </div>
+    <div class="service-card reveal reveal-delay-2" onclick="openPlans('restaurant')">
+      <div class="service-icon">🍽️</div>
+      <h3>Restaurant & food</h3>
+      <p>Menu en ligne, réservation, galerie photos appétissante et intégration Google Maps.</p>
+      <div class="service-price">À partir de 499 €</div>
+      <div class="service-click-hint"><div class="hint-dot"></div>Voir les plans Starter · Pro · Premium</div>
+    </div>
+    <div class="service-card reveal reveal-delay-3" onclick="openPlans('vente')">
+      <div class="service-icon">🎯</div>
+      <h3>Page de vente</h3>
+      <p>Landing page optimisée pour convertir vos visiteurs en clients. Pour coachs et freelances.</p>
+      <div class="service-price">À partir de 799 €</div>
+      <div class="service-click-hint"><div class="hint-dot"></div>Voir les plans Starter · Pro · Premium</div>
+    </div>
+    <div class="service-card reveal reveal-delay-4" onclick="openPlans('boutique')">
+      <div class="service-icon">🛒</div>
+      <h3>Boutique en ligne</h3>
+      <p>E-commerce complet avec catalogue, panier, paiement sécurisé et gestion des commandes.</p>
+      <div class="service-price">À partir de 1 399 €</div>
+      <div class="service-click-hint"><div class="hint-dot"></div>Voir les plans Starter · Pro · Premium</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process-section" style="scroll-margin-top:120px;">
+  <div class="section-tag reveal">Comment ça marche</div>
+  <h2 class="reveal reveal-delay-1">De zéro à en ligne<br>en 5 jours</h2>
+  <p class="section-sub reveal reveal-delay-2">Un process simple et transparent, sans mauvaises surprises.</p>
+  <div class="process-list">
+    <div class="process-step reveal reveal-delay-1"><div class="step-num">01</div><div class="step-content"><h3>Prise de contact gratuite</h3><p>Contactez-moi par mail ou Instagram. On discute de votre activité, vos besoins et vos objectifs. Je vous prépare un devis sous 24h.</p><span class="step-badge">Mail ou Instagram</span></div></div>
+    <div class="process-step reveal reveal-delay-2"><div class="step-num">02</div><div class="step-content"><h3>Validation & lancement</h3><p>Vous validez le devis et payez 50% pour lancer le projet. Je commence la création immédiatement.</p><span class="step-badge">Démarrage sous 48h</span></div></div>
+    <div class="process-step reveal reveal-delay-3"><div class="step-num">03</div><div class="step-content"><h3>Création & validation</h3><p>Je vous envoie une première version. Vous donnez vos retours, je fais les ajustements nécessaires.</p><span class="step-badge">2 à 5 jours</span></div></div>
+    <div class="process-step reveal reveal-delay-4"><div class="step-num">04</div><div class="step-content"><h3>Mise en ligne</h3><p>Votre site est en ligne. Je vous explique comment mettre à jour votre contenu en toute autonomie.</p><span class="step-badge">Site livré ✓</span></div></div>
+  </div>
+</section>
+
+<!-- RÉALISATIONS -->
+<section id="realisations" style="scroll-margin-top:120px;">
+  <div class="section-tag reveal">Nos maquettes</div>
+  <h2 class="reveal reveal-delay-1">Exemples de créations</h2>
+  <p class="section-sub reveal reveal-delay-2">Des maquettes conçues pour montrer ce qu'on sait faire. Votre projet sera traité avec le même soin.</p>
+  <div class="stats-bar reveal reveal-delay-2">
+    <div class="stat-item"><div class="stat-num">5<span class="stat-suffix">j</span></div><div class="stat-label">Délai de livraison garanti</div><div class="stat-sub">du brief à la mise en ligne</div></div>
+    <div class="stat-item"><div class="stat-num">24<span class="stat-suffix">h</span></div><div class="stat-label">Devis gratuit sous 24h</div><div class="stat-sub">sans engagement, sans prise de tête</div></div>
+    <div class="stat-item"><div class="stat-num">0<span class="stat-suffix">€</span></div><div class="stat-label">À payer pour commencer</div><div class="stat-sub">devis gratuit, 50% seulement au lancement</div></div>
+  </div>
+  <div class="realisations-grid">
+    <a href="https://strconstructionarchitecture.vercel.app/" target="_blank" class="realisation-card card-str reveal reveal-delay-1">
+      <div class="realisation-preview"><div class="realisation-preview-inner"><div class="rp-bar"><div class="rp-circle" style="background:#ff5f57"></div><div class="rp-circle" style="background:#febc2e"></div><div class="rp-circle" style="background:#28c840"></div><div class="rp-url-bar">str-architecture.fr</div></div><div class="rp-body"><div class="rp-hero-block"><div class="rp-line" style="width:65%;background:rgba(148,163,184,0.45)"></div><div class="rp-line wide" style="background:rgba(0,0,0,0.08)"></div><div class="rp-line medium" style="background:rgba(0,0,0,0.06)"></div><div class="rp-btn-mock"></div></div><div class="rp-cards-row"><div class="rp-card-mock" style="height:44px;background:rgba(148,163,184,0.06);border-color:rgba(148,163,184,0.18)"></div><div class="rp-card-mock" style="height:44px;background:rgba(148,163,184,0.06);border-color:rgba(148,163,184,0.18)"></div><div class="rp-card-mock" style="height:44px;background:rgba(148,163,184,0.06);border-color:rgba(148,163,184,0.18)"></div></div><div class="rp-hero-block"><div class="rp-line short" style="background:rgba(0,0,0,0.05)"></div><div class="rp-line medium" style="background:rgba(0,0,0,0.04)"></div></div></div></div></div>
+      <div class="realisation-info"><div class="realisation-tag">🏛️ Architecture & Construction</div><h3 class="realisation-title">STR Construction Architecture</h3><p class="realisation-desc">Cabinet d'architecture qui façonne des espaces où l'innovation rencontre l'émotion. Projets résidentiels, commerciaux et culturels.</p><div class="realisation-footer"><div class="realisation-link">Voir le site →</div><div class="realisation-tech"><span class="tech-badge">Vitrine</span></div></div></div>
+    </a>
+    <a href="https://fimostudio.vercel.app/" target="_blank" class="realisation-card card-fimo reveal reveal-delay-2">
+      <div class="realisation-preview"><div class="realisation-preview-inner"><div class="rp-bar"><div class="rp-circle" style="background:#ff5f57"></div><div class="rp-circle" style="background:#febc2e"></div><div class="rp-circle" style="background:#28c840"></div><div class="rp-url-bar">fimo-studio.fr</div></div><div class="rp-body"><div class="rp-hero-block"><div class="rp-line" style="width:50%;background:rgba(167,139,250,0.4)"></div><div class="rp-line wide" style="background:rgba(0,0,0,0.08)"></div><div class="rp-line medium" style="background:rgba(0,0,0,0.06)"></div><div class="rp-btn-mock"></div></div><div class="rp-cards-row"><div class="rp-card-mock" style="height:50px;background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.15)"></div><div class="rp-card-mock" style="height:50px;background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.15)"></div></div></div></div></div>
+      <div class="realisation-info"><div class="realisation-tag">🎨 Créations artisanales</div><h3 class="realisation-title">Fimo Studio</h3><p class="realisation-desc">Bijoux uniques façonnés avec passion. Chaque pièce raconte une histoire, alliant techniques traditionnelles et design contemporain.</p><div class="realisation-footer"><div class="realisation-link">Voir le site →</div><div class="realisation-tech"><span class="tech-badge">E-commerce</span></div></div></div>
+    </a>
+    <a href="https://b2bentreprise.vercel.app/" target="_blank" class="realisation-card card-b2b reveal reveal-delay-3">
+      <div class="realisation-preview"><div class="realisation-preview-inner"><div class="rp-bar"><div class="rp-circle" style="background:#ff5f57"></div><div class="rp-circle" style="background:#febc2e"></div><div class="rp-circle" style="background:#28c840"></div><div class="rp-url-bar">b2b-entreprise.fr</div></div><div class="rp-body"><div class="rp-hero-block"><div class="rp-line" style="width:55%;background:rgba(59,130,246,0.4)"></div><div class="rp-line wide" style="background:rgba(0,0,0,0.08)"></div><div class="rp-line medium" style="background:rgba(0,0,0,0.06)"></div><div class="rp-btn-mock"></div></div><div class="rp-cards-row"><div class="rp-card-mock" style="height:45px;background:rgba(59,130,246,0.07);border-color:rgba(59,130,246,0.15)"></div><div class="rp-card-mock" style="height:45px;background:rgba(59,130,246,0.07);border-color:rgba(59,130,246,0.15)"></div><div class="rp-card-mock" style="height:45px;background:rgba(59,130,246,0.07);border-color:rgba(59,130,246,0.15)"></div></div></div></div></div>
+      <div class="realisation-info"><div class="realisation-tag">💼 B2B / Intelligence Artificielle</div><h3 class="realisation-title">Nexora — B2B Entreprise</h3><p class="realisation-desc">Solutions IA pour transformer vos processus métier : automatisation, chatbots, analyse de données et intégration API.</p><div class="realisation-footer"><div class="realisation-link">Voir le site →</div><div class="realisation-tech"><span class="tech-badge">B2B</span></div></div></div>
+    </a>
+    <a href="https://crispycrush.vercel.app/" target="_blank" class="realisation-card card-crispy reveal reveal-delay-4">
+      <div class="realisation-preview"><div class="realisation-preview-inner"><div class="rp-bar"><div class="rp-circle" style="background:#ff5f57"></div><div class="rp-circle" style="background:#febc2e"></div><div class="rp-circle" style="background:#28c840"></div><div class="rp-url-bar">crispy-crush.fr</div></div><div class="rp-body"><div class="rp-hero-block"><div class="rp-line" style="width:60%;background:rgba(249,115,22,0.5)"></div><div class="rp-line wide" style="background:rgba(0,0,0,0.08)"></div><div class="rp-line medium" style="background:rgba(0,0,0,0.06)"></div><div class="rp-btn-mock"></div></div><div class="rp-cards-row"><div class="rp-card-mock" style="height:50px;background:rgba(249,115,22,0.08);border-color:rgba(249,115,22,0.2)"></div><div class="rp-card-mock" style="height:50px;background:rgba(249,115,22,0.08);border-color:rgba(249,115,22,0.2)"></div><div class="rp-card-mock" style="height:50px;background:rgba(249,115,22,0.08);border-color:rgba(249,115,22,0.2)"></div></div></div></div></div>
+      <div class="realisation-info"><div class="realisation-tag">🍔 Restauration rapide</div><h3 class="realisation-title">Crispy Crush</h3><p class="realisation-desc">Burgers ultra croustillants et juteux, garnitures fraîches, saveurs inoubliables. Viande 100% française, cuisson parfaite.</p><div class="realisation-footer"><div class="realisation-link">Voir le site →</div><div class="realisation-tech"><span class="tech-badge">Restaurant</span></div></div></div>
+    </a>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonial-section">
+  <div class="testimonial-label reveal">
+    <div class="section-tag" style="justify-content:center">Notre engagement</div>
+    <h2 class="reveal reveal-delay-1" style="text-align:center;margin-top:0.5rem">Pourquoi nous faire<br>confiance dès maintenant ?</h2>
+    <p style="text-align:center;color:var(--text-light);max-width:540px;margin:1rem auto 0;font-size:1rem;">ZipSite est jeune — et c'est une force. Chaque projet est traité avec une attention totale, sans routine ni client mis de côté.</p>
+  </div>
+  <div class="testimonial-grid" style="margin-top:3rem">
+    <div class="testimonial-card reveal reveal-delay-1"><span class="testimonial-icon">⚡</span><p class="testimonial-text" style="font-weight:500;color:var(--text);font-size:15px;">Livraison garantie en 5 jours</p><p class="testimonial-text">On ne promet pas ce qu'on ne peut pas tenir. 5 jours, du brief à la mise en ligne — c'est notre standard, pas notre exception.</p></div>
+    <div class="testimonial-card reveal reveal-delay-2"><span class="testimonial-icon">🎯</span><p class="testimonial-text" style="font-weight:500;color:var(--text);font-size:15px;">100% dédié à votre projet</p><p class="testimonial-text">Pas de grande agence, pas de stagiaire. C'est moi qui conçois, code et livre votre site — du début à la fin, avec soin.</p></div>
+    <div class="testimonial-card reveal reveal-delay-3"><span class="testimonial-icon">💬</span><p class="testimonial-text" style="font-weight:500;color:var(--text);font-size:15px;">Prix négociables, zéro surprise</p><p class="testimonial-text">Budget serré ? On en parle. Je préfère adapter le tarif et avoir un client satisfait qu'une vente ratée. Devis gratuit sous 24h.</p></div>
+  </div>
+  <div style="text-align:center;margin-top:3rem" class="reveal reveal-delay-2"><a href="#contact" class="btn-primary" style="display:inline-block"><span>Soyez parmi les premiers →</span></a></div>
+</section>
+
+<!-- TARIFS -->
+<section id="tarifs">
+  <div class="section-tag reveal">Tarifs</div>
+  <h2 class="reveal reveal-delay-1">Des prix accessibles<br>pour tous les budgets</h2>
+  <p class="section-sub reveal reveal-delay-2">Cliquez sur un type de site pour voir les plans Starter, Pro et Premium.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:2.5rem" class="reveal reveal-delay-2">
+    <button class="price-tab-btn active" onclick="switchPriceTab('vitrine', this)">🏪 Site vitrine</button>
+    <button class="price-tab-btn" onclick="switchPriceTab('restaurant', this)">🍽️ Restaurant & food</button>
+    <button class="price-tab-btn" onclick="switchPriceTab('vente', this)">🎯 Page de vente</button>
+    <button class="price-tab-btn" onclick="switchPriceTab('boutique', this)">🛒 Boutique en ligne</button>
+  </div>
+
+  <!-- VITRINE -->
+  <div class="price-tab-panel active" id="tab-vitrine">
+    <div class="pricing-grid">
+      <div class="price-card reveal reveal-delay-1"><div class="price-name">Starter — Site vitrine</div><div class="price-amount">299 <span>€</span></div><div class="price-desc">L'essentiel pour être en ligne</div><ul class="price-features"><li>Jusqu'à 3 pages</li><li>Design sur mesure</li><li>Formulaire de contact</li><li>Responsive mobile</li><li>Livré en 3 jours</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> SEO non inclus</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Textes non inclus</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+      <div class="price-card featured reveal reveal-delay-2"><div class="featured-badge">⭐ Le plus populaire</div><div class="price-name">Pro — Site vitrine</div><div class="price-amount">999 <span>€</span></div><div class="price-desc">Pour une présence professionnelle complète</div><ul class="price-features"><li>Jusqu'à 6 pages sur mesure</li><li>Textes rédigés avec vous</li><li>SEO de base (balises, vitesse)</li><li>Google Analytics + fiche Google</li><li>3 révisions incluses</li><li>Formation mise à jour</li><li>Livré en 5 jours</li></ul><a href="#contact" class="btn-price btn-price-solid">Demander un devis</a></div>
+      <div class="price-card reveal reveal-delay-3"><div class="price-name">Premium — Site vitrine</div><div class="price-amount">1 999 <span>€</span></div><div class="price-desc">Design unique, impact maximal</div><ul class="price-features"><li>Pages illimitées</li><li>Design 100 % personnalisé</li><li>Copywriting pro inclus</li><li>SEO avancé + blog</li><li>Animations & effets visuels</li><li>Support prioritaire 3 mois</li><li>Livré en 7 jours</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+    </div>
+  </div>
+  <!-- RESTAURANT -->
+  <div class="price-tab-panel" id="tab-restaurant">
+    <div class="pricing-grid">
+      <div class="price-card reveal reveal-delay-1"><div class="price-name">Starter — Restaurant</div><div class="price-amount">499 <span>€</span></div><div class="price-desc">Pour ouvrir votre présence en ligne</div><ul class="price-features"><li>Menu en ligne (PDF ou page)</li><li>Galerie photos (5 photos)</li><li>Google Maps intégré</li><li>Formulaire de contact</li><li>Livré en 4 jours</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Réservation en ligne</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Commande en ligne</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+      <div class="price-card featured reveal reveal-delay-2"><div class="featured-badge">⭐ Le plus populaire</div><div class="price-name">Pro — Restaurant</div><div class="price-amount">1 199 <span>€</span></div><div class="price-desc">L'offre complète pour remplir votre salle</div><ul class="price-features"><li>Menu interactif stylisé</li><li>Réservation en ligne</li><li>Galerie photos (20 photos)</li><li>Google Maps + horaires</li><li>Avis Google intégrés</li><li>SEO local inclus</li><li>Livré en 5 jours</li></ul><a href="#contact" class="btn-price btn-price-solid">Demander un devis</a></div>
+      <div class="price-card reveal reveal-delay-3"><div class="price-name">Premium — Restaurant</div><div class="price-amount">2 399 <span>€</span></div><div class="price-desc">Commandez en ligne, fidélisez vos clients</div><ul class="price-features"><li>Tout du plan Pro</li><li>Commande en ligne (click & collect)</li><li>Galerie photos illimitée</li><li>Animations & ambiance visuelle</li><li>Newsletter clients</li><li>Support prioritaire 3 mois</li><li>Livré en 7 jours</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+    </div>
+  </div>
+  <!-- VENTE -->
+  <div class="price-tab-panel" id="tab-vente">
+    <div class="pricing-grid">
+      <div class="price-card reveal reveal-delay-1"><div class="price-name">Starter — Page de vente</div><div class="price-amount">799 <span>€</span></div><div class="price-desc">Pour lancer votre offre rapidement</div><ul class="price-features"><li>Structure landing page complète</li><li>Hero + CTA principal</li><li>Section offre & bénéfices</li><li>Formulaire de contact / RDV</li><li>Livré en 4 jours</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Copywriting non inclus</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Témoignages & FAQ</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+      <div class="price-card featured reveal reveal-delay-2"><div class="featured-badge">⭐ Le plus populaire</div><div class="price-name">Pro — Page de vente</div><div class="price-amount">1 799 <span>€</span></div><div class="price-desc">Optimisée pour convertir vos visiteurs</div><ul class="price-features"><li>Copywriting inclus (textes rédigés)</li><li>Hero + CTA forts</li><li>Preuves sociales & témoignages</li><li>Section FAQ complète</li><li>Prise de RDV intégrée (Calendly)</li><li>Pixel Meta / Google Analytics</li><li>Livré en 5 jours</li></ul><a href="#contact" class="btn-price btn-price-solid">Demander un devis</a></div>
+      <div class="price-card reveal reveal-delay-3"><div class="price-name">Premium — Page de vente</div><div class="price-amount">3 399 <span>€</span></div><div class="price-desc">Stratégie + design + tunnel complet</div><ul class="price-features"><li>Tout du plan Pro</li><li>Tunnel de vente complet</li><li>Page de remerciement + upsell</li><li>Email automation (3 mails)</li><li>A/B test version incluse</li><li>Support prioritaire 3 mois</li><li>Livré en 7 jours</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+    </div>
+  </div>
+  <!-- BOUTIQUE -->
+  <div class="price-tab-panel" id="tab-boutique">
+    <div class="pricing-grid">
+      <div class="price-card reveal reveal-delay-1"><div class="price-name">Starter — Boutique</div><div class="price-amount">1 399 <span>€</span></div><div class="price-desc">Pour démarrer votre e-commerce</div><ul class="price-features"><li>Jusqu'à 20 produits</li><li>Paiement Stripe sécurisé</li><li>Pages produit basiques</li><li>Gestion des commandes</li><li>Livré en 7 jours</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Gestion des stocks</li><li style="color:#9ca3af;list-style:none;display:flex;gap:8px"><span style="color:#9ca3af">✗</span> Emails automatiques</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+      <div class="price-card featured reveal reveal-delay-2"><div class="featured-badge">⭐ Le plus populaire</div><div class="price-name">Pro — Boutique</div><div class="price-amount">2 999 <span>€</span></div><div class="price-desc">Boutique complète prête à vendre</div><ul class="price-features"><li>Jusqu'à 50 produits</li><li>Stripe + PayPal</li><li>Fiches produit optimisées SEO</li><li>Gestion des stocks</li><li>Emails automatiques (confirmation, livraison)</li><li>Formation client incluse</li><li>Livré en 7 jours</li></ul><a href="#contact" class="btn-price btn-price-solid">Demander un devis</a></div>
+      <div class="price-card reveal reveal-delay-3"><div class="price-name">Premium — Boutique</div><div class="price-amount">4 999 <span>€</span></div><div class="price-desc">E-commerce haute performance</div><ul class="price-features"><li>Produits illimités</li><li>Tout du plan Pro</li><li>Abandon de panier automatisé</li><li>Programme fidélité / codes promo</li><li>Analytics e-commerce avancé</li><li>Support prioritaire 3 mois</li><li>Livré en 10 jours</li></ul><a href="#contact" class="btn-price btn-price-outline">Demander un devis</a></div>
+    </div>
+  </div>
+  <div class="price-note reveal reveal-delay-2">💬 <span>Les prix sont <strong>négociables</strong> — contactez-moi par <strong>mail ou Instagram</strong> pour une offre adaptée à votre budget.</span></div>
+</section>
+
+<!-- FAQ -->
+<section class="faq-section" id="faq" style="scroll-margin-top:120px;">
+  <div class="section-tag reveal">FAQ</div>
+  <h2 class="reveal reveal-delay-1">Questions fréquentes</h2>
+  <p class="section-sub reveal reveal-delay-2">Tout ce que vous voulez savoir avant de vous lancer.</p>
+  <div class="faq-list reveal reveal-delay-2">
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Combien de temps prend la création de mon site ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>En général, je livre un site vitrine ou une landing page en <strong>3 à 5 jours ouvrés</strong> à partir du moment où vous validez le devis et envoyez votre contenu. Les boutiques en ligne prennent un peu plus de temps (7 à 10 jours). Ces délais sont garantis — c'est le principe même de ZipSite.</p></div></div>
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Est-ce que je garde le contrôle de mon site après la livraison ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>Oui, à 100%. Votre site vous appartient. Je vous remets tous les accès (hébergement, nom de domaine, back-office). Pour les plans Pro et Premium, une formation de mise à jour est incluse pour que vous puissiez modifier votre contenu en toute autonomie, sans avoir à me recontacter.</p></div></div>
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Que se passe-t-il si je ne suis pas satisfait du résultat ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>On ne s'arrête pas tant que vous n'êtes pas content. Je propose <strong>plusieurs révisions incluses</strong> selon votre plan, et je reste disponible par message pour toute correction. Si malgré tout quelque chose ne convient pas, on en discute directement — je préfère largement trouver une solution qu'un client insatisfait.</p></div></div>
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Comment se passe le paiement ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>Je demande <strong>50% à la signature du devis</strong> pour lancer le projet, et les 50% restants uniquement à la livraison finale. Aucun paiement intégral en avance. Virement bancaire ou PayPal acceptés. Les prix sont aussi négociables si votre budget est serré — contactez-moi, on trouve une solution.</p></div></div>
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Est-ce que vous gérez aussi l'hébergement et le nom de domaine ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>Oui. Je peux m'occuper de tout : achat du nom de domaine, configuration de l'hébergement, mise en ligne. Ces frais sont soit inclus dans le plan (Premium), soit facturés séparément à prix coûtant (environ 10–20 €/an pour un domaine). Vous pouvez aussi utiliser votre hébergement existant si vous en avez un.</p></div></div>
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Mon site sera-t-il visible sur Google ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>Tous les sites que je crée sont techniquement optimisés pour Google (structure HTML propre, vitesse de chargement, balises méta). Les plans Pro et Premium incluent également un <strong>SEO local</strong> (fiche Google My Business, mots-clés locaux) pour aider votre activité à apparaître dans les recherches de votre zone géographique.</p></div></div>
+    <div class="faq-item"><button class="faq-question" onclick="toggleFaq(this)">Je n'ai pas encore de textes ni de photos, c'est un problème ? <span class="faq-chevron">▾</span></button><div class="faq-answer"><p>Pas du tout. On peut travailler ensemble sur les textes (inclus dans les plans Pro et Premium) et j'utilise des photos libres de droits de haute qualité pour illustrer votre site. Si vous avez des photos personnelles, c'est encore mieux — mais ce n'est pas obligatoire pour démarrer.</p></div></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" style="scroll-margin-top:120px;">
+  <div class="contact-wrap reveal">
+    <div>
+      <div class="section-tag">Contact</div>
+      <h2>Parlons de votre projet</h2>
+      <p>Devis gratuit sous 24h. Pas de prise de tête, juste une conversation.</p>
+      <div class="contact-info">
+        <div class="contact-item"><div class="contact-icon">📧</div><div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:0.08em">Email</div><a href="mailto:zipsite.contact@gmail.com">zipsite.contact@gmail.com</a></div></div>
+        <div class="contact-item"><div class="contact-icon">📸</div><div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:0.08em">Instagram</div><a href="https://instagram.com/Zip_Site" target="_blank">@Zip_Site</a></div></div>
+        <div class="contact-item"><div class="contact-icon">⚡</div><div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:0.08em">Réponse garantie</div><span>Sous 24h, du lundi au vendredi</span></div></div>
+      </div>
+    </div>
+    <div>
+      <form class="contact-form" id="contact-form" action="https://formspree.io/f/xqejnlka" method="POST">
+        <div class="form-group"><label>Votre nom *</label><input type="text" name="nom" placeholder="Jean Dupont" required></div>
+        <div class="form-group"><label>Email *</label><input type="email" name="email" placeholder="jean@exemple.fr" required></div>
+        <div class="form-group"><label>Type de site souhaité *</label><select name="type_site" required>
+          <option value="">Choisissez...</option>
+          <option>Site vitrine Starter — 299 €</option><option>Site vitrine Pro — 999 €</option><option>Site vitrine Premium — 1 999 €</option>
+          <option>Restaurant Starter — 499 €</option><option>Restaurant Pro — 1 199 €</option><option>Restaurant Premium — 2 399 €</option>
+          <option>Page de vente Starter — 799 €</option><option>Page de vente Pro — 1 799 €</option><option>Page de vente Premium — 3 399 €</option>
+          <option>Boutique Starter — 1 399 €</option><option>Boutique Pro — 2 999 €</option><option>Boutique Premium — 4 999 €</option>
+          <option>Autre / budget personnalisé</option>
+        </select></div>
+        <div class="form-group"><label>Votre message</label><textarea name="message" placeholder="Décrivez votre activité et ce que vous cherchez..."></textarea></div>
+        <button type="submit" class="btn-submit">Envoyer ma demande →</button>
+        <div class="form-success" id="form-success">✅ Message envoyé ! Je vous réponds sous 24h.</div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Zip<span>Site</span></div>
+  <p>© 2026 ZipSite — Création de sites web</p>
+  <p style="font-size:12px">
+    📸 <a href="https://instagram.com/Zip_Site" target="_blank" style="color:var(--text-muted);text-decoration:none;transition:color 0.2s" onmouseover="this.style.color='#6366f1'" onmouseout="this.style.color=''">@Zip_Site</a>
+    &nbsp;·&nbsp;
+    📧 <a href="mailto:zipsite.contact@gmail.com" style="color:var(--text-muted);text-decoration:none;transition:color 0.2s" onmouseover="this.style.color='#6366f1'" onmouseout="this.style.color=''">zipsite.contact@gmail.com</a>
+  </p>
+</footer>
+
+<!-- PLANS MODAL -->
+<div class="plans-overlay" id="plans-overlay" onclick="closePlansIfOutside(event)">
+  <div class="plans-modal" id="plans-modal">
+    <button class="plans-close" onclick="closePlans()">✕</button>
+    <div class="plans-modal-title" id="modal-title">Site vitrine</div>
+    <div class="plans-modal-sub" id="modal-sub">Choisissez le plan adapté à votre projet</div>
+    <div class="plans-tabs" id="modal-tabs">
+      <button class="plans-tab active" onclick="switchModalTab('starter', this)">Starter</button>
+      <button class="plans-tab" onclick="switchModalTab('pro', this)">Pro</button>
+      <button class="plans-tab" onclick="switchModalTab('premium', this)">Premium</button>
+    </div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- WHATSAPP FLOAT -->
+<div class="whatsapp-float">
+  <div class="whatsapp-tooltip">Réservez un appel gratuit 📞</div>
+  <a class="whatsapp-btn" href="https://calendly.com/" target="_blank" rel="noopener" aria-label="Réserver un appel">
+    <svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg" width="26" height="26">
+      <path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm0 16H5V9h14v10zM9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2zm-6-9V5h2v1h6V5h2v1h1a2 2 0 012 2v.5H4V8a2 2 0 012-2h1z"/>
+    </svg>
+  </a>
+</div>
+
+<script>
+// ── Price tabs ──
+const tabBtnStyle = 'font-size:13px;font-weight:600;padding:10px 20px;border-radius:99px;border:1px solid rgba(0,0,0,0.06);background:transparent;color:#9ca3af;cursor:none;transition:all 0.2s;font-family:Inter,sans-serif;';
+document.querySelectorAll('.price-tab-btn').forEach(b=>b.style.cssText=tabBtnStyle);
+function switchPriceTab(cat, btn) {
+  document.querySelectorAll('.price-tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.price-tab-btn').forEach(b=>{b.style.background='transparent';b.style.color='#9ca3af';b.style.borderColor='rgba(0,0,0,0.06)';});
+  document.getElementById('tab-'+cat).classList.add('active');
+  btn.style.background='rgba(99,102,241,0.08)'; btn.style.color='#6366f1'; btn.style.borderColor='#6366f1';
+}
+document.querySelectorAll('.price-tab-panel').forEach(p=>p.style.display='none');
+document.querySelector('.price-tab-panel.active').style.display='block';
+document.querySelectorAll('.price-tab-btn').forEach(b=>b.addEventListener('click',function(){
+  document.querySelectorAll('.price-tab-panel').forEach(p=>{p.style.display='none';p.classList.remove('active');});
+  const cat=this.getAttribute('onclick').match(/'([^']+)'/)[1];
+  const panel=document.getElementById('tab-'+cat);
+  if(panel){panel.style.display='block';panel.classList.add('active');}
+}));
+
+// ── Plans Modal ──
+const plansData={
+  vitrine:{title:'🏪 Site vitrine',sub:'De la simple présence en ligne au site vitrine haut de gamme',
+    starter:{price:'299 €',desc:"L'essentiel pour être visible en ligne",pros:["Jusqu'à 3 pages","Design sur mesure","Formulaire de contact","Responsive mobile","Livré en 3 jours"],cons:["SEO non inclus","Textes non inclus","Pas de formation"],maint:"Maintenance : 30 – 50 €/mois"},
+    pro:{price:'999 €',desc:'Pour une présence professionnelle et crédible',pros:["Jusqu'à 6 pages sur mesure","Textes rédigés avec vous","SEO de base","Google Analytics + fiche Google","3 révisions","Formation mise à jour","Livré en 5 jours"],cons:["Pas d'animations avancées","Blog non inclus"],maint:"Maintenance : 60 – 100 €/mois"},
+    premium:{price:'1 999 €',desc:'Design unique, impact maximal, tout inclus',pros:["Pages illimitées","Design 100% personnalisé","Copywriting pro","SEO avancé + blog","Animations & effets","Support prioritaire 3 mois","Livré en 7 jours"],cons:[],maint:"Maintenance : 120 – 200 €/mois"}},
+  restaurant:{title:'🍽️ Restaurant & food',sub:'Attirez plus de clients et remplissez votre salle',
+    starter:{price:'499 €',desc:'Pour être trouvé sur Google',pros:["Menu en ligne","Galerie photos (5)","Google Maps","Formulaire de contact","Livré en 4 jours"],cons:["Réservation non incluse","Commande non incluse","SEO non inclus"],maint:"Maintenance : 40 – 70 €/mois"},
+    pro:{price:'1 199 €',desc:"L'offre complète pour remplir votre salle",pros:["Menu interactif","Réservation en ligne","Galerie (20 photos)","Google Maps + horaires","Avis Google","SEO local","Livré en 5 jours"],cons:["Commande non incluse","Newsletter non incluse"],maint:"Maintenance : 70 – 120 €/mois"},
+    premium:{price:'2 399 €',desc:'Commandez en ligne, fidélisez vos clients',pros:["Tout du plan Pro","Commande en ligne (click & collect)","Galerie illimitée","Animations & ambiance","Newsletter clients","Support prioritaire 3 mois","Livré en 7 jours"],cons:[],maint:"Maintenance : 120 – 180 €/mois"}},
+  vente:{title:'🎯 Page de vente',sub:'Convertissez vos visiteurs en clients payants',
+    starter:{price:'799 €',desc:'Pour lancer votre offre rapidement',pros:["Structure landing page","Hero + CTA","Section offre & bénéfices","Formulaire / RDV","Livré en 4 jours"],cons:["Copywriting non inclus","Témoignages & FAQ non inclus","Pixel Meta non inclus"],maint:"Maintenance : 50 – 80 €/mois"},
+    pro:{price:'1 799 €',desc:'Optimisée pour convertir au maximum',pros:["Copywriting inclus","Hero + CTA forts","Preuves sociales & témoignages","Section FAQ","Prise de RDV (Calendly)","Pixel Meta / GA","Livré en 5 jours"],cons:["Tunnel de vente non inclus","Email automation non inclus"],maint:"Maintenance : 60 – 100 €/mois"},
+    premium:{price:'3 399 €',desc:'Stratégie + design + tunnel complet',pros:["Tout du plan Pro","Tunnel de vente complet","Page de remerciement + upsell","Email automation (3 mails)","A/B test","Support prioritaire 3 mois","Livré en 7 jours"],cons:[],maint:"Maintenance : 100 – 150 €/mois"}},
+  boutique:{title:'🛒 Boutique en ligne',sub:'Vendez en ligne avec un e-commerce professionnel',
+    starter:{price:'1 399 €',desc:'Pour démarrer votre e-commerce',pros:["Jusqu'à 20 produits","Paiement Stripe","Pages produit basiques","Gestion des commandes","Livré en 7 jours"],cons:["Gestion des stocks non incluse","Emails automatiques non inclus","Formation non incluse"],maint:"Maintenance : 80 – 130 €/mois"},
+    pro:{price:'2 999 €',desc:'Boutique complète prête à vendre',pros:["Jusqu'à 50 produits","Stripe + PayPal","Fiches SEO","Gestion des stocks","Emails automatiques","Formation client","Livré en 7 jours"],cons:["Abandon de panier non inclus","Programme fidélité non inclus"],maint:"Maintenance : 120 – 180 €/mois"},
+    premium:{price:'4 999 €',desc:'E-commerce haute performance',pros:["Produits illimités","Tout du plan Pro","Abandon de panier auto","Programme fidélité / codes promo","Analytics avancé","Support prioritaire 3 mois","Livré en 10 jours"],cons:[],maint:"Maintenance : 150 – 250 €/mois"}}
+};
+let currentCategory='vitrine', currentTier='starter';
+function openPlans(cat){currentCategory=cat;currentTier='pro';document.getElementById('modal-title').textContent=plansData[cat].title;document.getElementById('modal-sub').textContent=plansData[cat].sub;renderModalTab('pro');document.querySelectorAll('.plans-tab').forEach((t,i)=>t.classList.toggle('active',i===1));document.getElementById('plans-overlay').classList.add('active');document.body.style.overflow='hidden';}
+function closePlans(){document.getElementById('plans-overlay').classList.remove('active');document.body.style.overflow='';}
+function closePlansIfOutside(e){if(e.target===document.getElementById('plans-overlay'))closePlans();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlans();});
+function switchModalTab(tier,btn){currentTier=tier;document.querySelectorAll('.plans-tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderModalTab(tier);}
+function renderModalTab(tier){const plan=plansData[currentCategory][tier];const isFeatured=tier==='pro';const html=`
+  <div style="max-width:420px;margin:0 auto">
+    <div style="text-align:center;margin-bottom:1.5rem">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${isFeatured?'#6366f1':'#9ca3af'};margin-bottom:8px">${tier.charAt(0).toUpperCase()+tier.slice(1)}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;line-height:1;color:#0b1120">${plan.price}</div>
+      <div style="font-size:13px;color:#4b5563;margin-top:6px">${plan.desc}</div>
+    </div>
+    <div style="background:#f8fafc;border:1px solid ${isFeatured?'rgba(99,102,241,0.3)':'rgba(0,0,0,0.06)'};border-radius:16px;padding:1.5rem;margin-bottom:1rem">
+      <div style="font-size:11px;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px">✔ Inclus</div>
+      ${plan.pros.map(f=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:14px;color:#0b1120"><span style="color:#22c55e;flex-shrink:0">✓</span>${f}</div>`).join('')}
+      ${plan.cons.length?`<div style="font-size:11px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.1em;margin:16px 0 12px">✗ Non inclus</div>${plan.cons.map(f=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;font-size:14px;color:#9ca3af"><span style="color:#9ca3af;flex-shrink:0">✗</span>${f}</div>`).join('')}`:''}
+    </div>
+    <div style="font-size:12px;color:#4b5563;text-align:center;margin-bottom:1.2rem">${plan.maint}</div>
+    <a href="#contact" class="btn-price ${isFeatured?'btn-price-solid':'btn-price-outline'}" onclick="closePlans()" style="display:block;text-align:center;padding:14px;border-radius:99px;font-size:15px;font-weight:600;text-decoration:none;transition:all 0.2s">
+      Demander un devis pour ce plan →
+    </a>
+  </div>
+`;document.getElementById('modal-content').innerHTML=html;document.querySelectorAll('#plans-overlay .btn-price-outline').forEach(b=>b.style.cssText+='border:1px solid rgba(0,0,0,0.06);color:#0b1120;');}
+
+// ── FAQ ──
+function toggleFaq(btn){const a=btn.nextElementSibling;const isOpen=a.classList.contains('open');document.querySelectorAll('.faq-answer.open').forEach(e=>e.classList.remove('open'));document.querySelectorAll('.faq-question.open').forEach(e=>e.classList.remove('open'));if(!isOpen){a.classList.add('open');btn.classList.add('open');}}
+
+// ── Scroll progress ──
+const progress=document.getElementById('scroll-progress');
+window.addEventListener('scroll',()=>{progress.style.width=(window.scrollY/(document.body.scrollHeight-window.innerHeight)*100)+'%';},{passive:true});
+
+// ── Cursor ──
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+document.addEventListener('mousedown',()=>cursor.style.transform='translate(-50%,-50%) scale(0.6)');
+document.addEventListener('mouseup',()=>cursor.style.transform='translate(-50%,-50%) scale(1)');
+document.querySelectorAll('a,button,.service-card,.realisation-card,.price-card,.testimonial-card,.faq-question,.whatsapp-btn').forEach(el=>{el.addEventListener('mouseenter',()=>document.body.classList.add('cursor-hover'));el.addEventListener('mouseleave',()=>document.body.classList.remove('cursor-hover'));});
+(function loop(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);})();
+
+// ── Nav ──
+const nav=document.getElementById('main-nav');
+window.addEventListener('scroll',()=>{nav.classList.toggle('scrolled',window.scrollY>50);},{passive:true});
+
+// ── Hamburger ──
+const hamburger=document.getElementById('nav-hamburger'),navLinks=document.getElementById('nav-links');
+hamburger.addEventListener('click',()=>{const isOpen=navLinks.classList.toggle('open');hamburger.classList.toggle('open',isOpen);hamburger.setAttribute('aria-expanded',isOpen);document.body.style.overflow=isOpen?'hidden':'';});
+document.querySelectorAll('.nav-link-item').forEach(link=>{link.addEventListener('click',()=>{navLinks.classList.remove('open');hamburger.classList.remove('open');hamburger.setAttribute('aria-expanded','false');document.body.style.overflow='';});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&navLinks.classList.contains('open')){navLinks.classList.remove('open');hamburger.classList.remove('open');hamburger.setAttribute('aria-expanded','false');document.body.style.overflow='';}});
+
+// ── Reveal ──
+const reveals=document.querySelectorAll('.reveal');
+const ro=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.1});
+reveals.forEach(el=>ro.observe(el));
+
+// ── Orbs parallax ──
+const o1=document.querySelector('.hero-orb-1'),o2=document.querySelector('.hero-orb-2'),o3=document.querySelector('.hero-orb-3');
+window.addEventListener('scroll',()=>{const s=window.scrollY;if(o1)o1.style.transform=`translateY(${s*0.15}px)`;if(o2)o2.style.transform=`translateY(${-s*0.08}px)`;if(o3)o3.style.transform=`translateY(${s*0.1}px)`;},{passive:true});
+
+// ── Storytelling ──
+(()=>{const wrapper=document.querySelector('.story-sticky-wrapper');const track=document.getElementById('story-track');const pips=document.querySelectorAll('.story-pip');if(!wrapper||!track||window.innerWidth<=768)return;window.addEventListener('scroll',()=>{const rect=wrapper.getBoundingClientRect();const progress=Math.max(0,Math.min(1,-rect.top/(wrapper.offsetHeight-window.innerHeight)));const idx=Math.min(Math.floor(progress*3),2);track.style.transform=`translateX(-${idx*100/3}%)`;track.style.transition='transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94)';pips.forEach((p,i)=>p.classList.toggle('active',i===idx));},{passive:true});})();
+
+// ── Service card glow ──
+document.querySelectorAll('.service-card').forEach(c=>{c.addEventListener('mousemove',e=>{const rect=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-rect.left)/rect.width*100).toFixed(1)+'%');c.style.setProperty('--my',((e.clientY-rect.top)/rect.height*100).toFixed(1)+'%');});});
+
+// ── Tilt ──
+function addTilt(sel,max){document.querySelectorAll(sel).forEach(c=>{c.addEventListener('mousemove',e=>{const rect=c.getBoundingClientRect();const cx=rect.left+rect.width/2;const cy=rect.top+rect.height/2;const rx=((e.clientY-cy)/(rect.height/2))*-max;const ry=((e.clientX-cx)/(rect.width/2))*max;c.style.transform=`perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;});c.addEventListener('mouseleave',()=>{c.style.transform='';});});}
+addTilt('.realisation-card',6);addTilt('.testimonial-card',4);
+
+// ── 3D Canvas ──
+(()=>{const canvas=document.getElementById('hero-3d');if(!canvas)return;const ctx=canvas.getContext('2d');function resize(){canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;}resize();window.addEventListener('resize',resize);const TOTAL=160;const pts=[];const goldenAngle=Math.PI*(3-Math.sqrt(5));for(let i=0;i<TOTAL;i++){const y=1-(i/(TOTAL-1))*2;const r=Math.sqrt(1-y*y);const theta=goldenAngle*i;pts.push({ox:Math.cos(theta)*r,oy:y,oz:Math.sin(theta)*r});}let angle=0,mx=0,my=0;document.addEventListener('mousemove',e=>{mx=(e.clientX/window.innerWidth-0.5)*0.4;my=(e.clientY/window.innerHeight-0.5)*0.3;});function rotY(p,a){const c=Math.cos(a),s=Math.sin(a);return{x:p.x*c-p.z*s,y:p.y,z:p.x*s+p.z*c};}function rotX(p,a){const c=Math.cos(a),s=Math.sin(a);return{x:p.x,y:p.y*c-p.z*s,z:p.y*s+p.z*c};}function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);angle+=0.003;const cx=canvas.width*0.5,cy=canvas.height*0.5,radius=Math.min(canvas.width,canvas.height)*0.32;const sorted=pts.map(p=>{let pt={x:p.ox*radius,y:p.oy*radius,z:p.oz*radius};pt=rotY(pt,angle+mx);pt=rotX(pt,my);const z01=(pt.z/radius+1)/2;return{sx:cx+pt.x,sy:cy+pt.y,z01};}).sort((a,b)=>a.z01-b.z01);sorted.forEach(p=>{const alpha=0.1+p.z01*0.7;const size=0.8+p.z01*2.2;ctx.beginPath();ctx.arc(p.sx,p.sy,size,0,Math.PI*2);const r=Math.round(99+(99-99)*p.z01);const g=Math.round(102+(102-102)*p.z01);const b=Math.round(241+(241-241)*p.z01);ctx.fillStyle=`rgba(${r},${g},${b},${alpha})`;ctx.fill();});requestAnimationFrame(draw);}draw();})();
+
+// ── Form ──
+document.getElementById('contact-form').addEventListener('submit',function(e){const btn=this.querySelector('.btn-submit');btn.textContent='Envoi en cours...';btn.disabled=true;});
+</script>
+</body>
+</html>
